@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
   <div class="brand">ממשק <span>מורה</span></div>
-  <div class="meta"><a href="index.html" style="color:#E4DCC8">דף הבית</a><button id="logoutBtn" class="btn ghost small hidden" style="color:#F7F4EC;border-color:#5A4C33">יציאה</button></div>
+  <div class="meta"><a href="generator.html" style="color:#E4DCC8">מחולל מבחן בגרות</a><a href="madrich-seb.html" style="color:#E4DCC8">מדריך מעבדה (SEB)</a><a href="index.html" style="color:#E4DCC8">דף הבית</a><button id="logoutBtn" class="btn ghost small hidden" style="color:#F7F4EC;border-color:#5A4C33">יציאה</button></div>
 </header>
 
 <main class="wrap wide">
@@ -125,7 +125,14 @@
     <label for="exClasses">כיתות</label>
     <input type="text" id="exClasses" placeholder="י1, י2, יא1">
     <div class="hint">מופרדות בפסיקים. ריק = התלמיד מקליד כיתה בעצמו</div>
+    <label for="exStructure">מבנה המבחן</label>
+    <select id="exStructure">
+      <option value="">רגיל: כל השאלות מעורבבות</option>
+      <option value="bagrut">מבנה בגרות 791381: חלק ראשון (עד 60 נק') ואחריו חלק שני (עד 40 נק')</option>
+    </select>
+    <div class="hint">במבנה בגרות לכל שאלה מסמנים חלק, ו"מספר שאלות לתלמיד" לא בשימוש</div>
     <label class="check"><input type="checkbox" id="exOpen"> המבחן פתוח לתלמידים</label>
+    <label class="check"><input type="checkbox" id="exSeb"> נפתח רק דרך Safe Exam Browser (מחשבי המעבדה)</label>
     <label class="check"><input type="checkbox" id="exRetake"> לאפשר הגשה חוזרת באותה תעודת זהות</label>
     <div id="examError" class="error hidden"></div>
     <div class="modal-actions">
@@ -195,6 +202,8 @@
 
     <div class="row">
       <div style="flex:0 1 160px"><label for="qPoints">ניקוד</label><input type="number" id="qPoints" min="1" value="10"></div>
+      <div style="flex:0 1 220px" id="qPartWrap" class="hidden"><label for="qPart">חלק במבנה בגרות</label>
+        <select id="qPart"><option value="1">חלק ראשון (3 נק')</option><option value="2">חלק שני, שאלה 25 (5 נק')</option></select></div>
     </div>
     <div class="hint" id="partialHint"></div>
     <div id="qError" class="error hidden" role="alert"></div>

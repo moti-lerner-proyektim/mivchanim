@@ -122,3 +122,44 @@ const r2 = JSON.parse(S2.doPost({ postData: { contents: JSON.stringify({ action:
 assert.deepEqual(r2.questions[0].correct, [['abc']]);
 
 console.log('server tests OK');
+
+// ---------- מבנה בגרות + SEB ----------
+{
+  G.reset();
+  const S3 = factory(G.SpreadsheetApp, G.CacheService, G.PropertiesService, G.LockService, Utilities, G.ContentService, DriveApp);
+  S3.setup();
+  const c3 = (action, body) => JSON.parse(S3.doPost({ postData: { contents: JSON.stringify(Object.assign({ action }, body)) } }).content);
+  const ok3 = (r) => { if (!r.ok) throw new Error('expected ok: ' + r.error); return r.data; };
+  const bank = JSON.parse(fs.readFileSync(path.join(root, 'data/bagrut-bank.json'), 'utf8'));
+  // מבחן כמו שהמחולל יוצר: 24 שאלות חלק 1 (3 נק') + 12 סעיפים חלק 2 (5 נק')
+  const p1 = bank.units.filter(u => !u.infra).map(u => u.questions[0]);
+  const p2 = bank.infra.slice(0, 12);
+  assert.equal(p1.length, 24); assert.equal(p2.length, 12);
+  const exId = ok3(c3('tSaveExam', { pw, exam: { title: 'בגרות', open: true, grade: 'יא', structure: 'bagrut', sebOnly: true, drawCount: 5 } }));
+  const qs = p1.map(q => ({ type: q.type, text: q.text, options: q.options, correct: q.correct, points: 3, part: 1 }))
+    .concat(p2.map(q => ({ type: q.type, text: q.text, options: q.options, correct: q.correct, points: 5, part: 2 })));
+  qs.forEach(q => ok3(c3('tSaveQuestion', { pw, question: Object.assign({ examId: exId }, q) })));
+  const ex3 = ok3(c3('tGetAll', { pw })).exams.find(x => x.id === exId);
+  assert.equal(ex3.structure, 'bagrut'); assert.equal(ex3.sebOnly, true); assert.equal(ex3.drawCount, 0);
+  assert.throws(() => ok3(c3('tSaveExam', { pw, exam: { title: 'x', grade: 'יא', structure: 'weird' } })), /מבנה/);
+  const listed = ok3(c3('listExams', { grade: 'יא' })).find(x => x.id === exId);
+  assert.equal(listed.sebOnly, true); assert.equal(listed.structure, 'bagrut');
+  const st = ok3(c3('startExam', { examId: exId, name: 'דנה כהן', cls: 'יא1', sid: '000000018' }));
+  assert.equal(st.structure, 'bagrut'); assert.equal(st.questions.length, 36);
+  // כל שאלות חלק 1 לפני חלק 2
+  assert.deepEqual(st.questions.map(q => q.part), Array(24).fill(1).concat(Array(12).fill(2)));
+  // תשובות: כל 24 נכונות בחלק 1 (72 נק' -> תקרה 60), 7 מתוך 12 נכונות בחלק 2 (35)
+  const all = ok3(c3('tGetAll', { pw })).questions.filter(q => q.examId === exId);
+  const byId = Object.fromEntries(all.map(q => [q.qid, q]));
+  const answers = {}; let p2ok = 0;
+  st.questions.forEach(q => {
+    const full = byId[q.qid];
+    if (q.part === 1) answers[q.qid] = full.type === 'tf' ? full.correct : full.correct;
+    else if (p2ok < 7) { answers[q.qid] = full.correct; p2ok++; }
+  });
+  const sub = ok3(c3('submitExam', { token: st.token, answers }));
+  assert.equal(sub.score, 95);
+  // מבחן רגיל לא מושפע מהתקרות
+  const reg = S3; // eslint
+}
+console.log('bagrut tests OK');

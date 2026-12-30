@@ -108,6 +108,8 @@
         '<h3 style="margin:0 0 4px">' + esc(x.title) + '</h3>' +
         '<span class="pill grade">' + esc(GRADE_NAMES[x.grade] || 'ללא שכבה') + '</span>' +
         '<span class="pill ' + (x.open ? 'on' : 'off') + '">' + (x.open ? 'פתוח' : 'סגור') + '</span>' +
+        (x.structure === 'bagrut' ? '<span class="pill grade">מבנה בגרות</span>' : '') +
+        (x.sebOnly ? '<span class="pill grade">SEB בלבד</span>' : '') +
         '<span class="muted">' + shown + ' שאלות · ' + (x.timeLimit ? x.timeLimit + ' דקות' : 'ללא הגבלת זמן') +
         (x.classes ? ' · כיתות: ' + esc(x.classes) : '') + (x.allowRetake ? ' · הגשה חוזרת מותרת' : '') + '</span></div>' +
         '<div class="actions">' +
@@ -141,7 +143,7 @@
   function previewExam(x) {
     var pool = data.questions.filter(function (q) { return q.examId === x.id; });
     if (!pool.length) return toast('אין שאלות במבחן. הוסיפו שאלות לפני התצוגה.');
-    var pack = { exam: { id: x.id, title: x.title, timeLimit: x.timeLimit, drawCount: x.drawCount, grade: x.grade }, pool: pool, at: Date.now() };
+    var pack = { exam: { id: x.id, title: x.title, timeLimit: x.timeLimit, drawCount: x.drawCount, grade: x.grade, structure: x.structure || '' }, pool: pool, at: Date.now() };
     try {
       localStorage.setItem('examgen-preview', JSON.stringify(pack));
       sessionStorage.removeItem('examgen-preview-active');
@@ -166,6 +168,8 @@
     $('exClasses').value = x ? x.classes : '';
     $('exOpen').checked = x ? x.open : false;
     $('exRetake').checked = x ? x.allowRetake : false;
+    $('exStructure').value = x ? (x.structure || '') : '';
+    $('exSeb').checked = x ? !!x.sebOnly : false;
     $('examError').classList.add('hidden');
     $('examModal').classList.remove('hidden');
     $('exTitle').focus();
@@ -177,7 +181,8 @@
       id: editingExam ? editingExam.id : '', title: $('exTitle').value.trim(), grade: $('exGrade').value,
       timeLimit: Number($('exTime').value) || 0, drawCount: Number($('exDraw').value) || 0,
       classes: $('exClasses').value.split(/[,،]/).map(function (s) { return s.trim(); }).filter(Boolean).join(','),
-      open: $('exOpen').checked, allowRetake: $('exRetake').checked
+      open: $('exOpen').checked, allowRetake: $('exRetake').checked,
+      structure: $('exStructure').value, sebOnly: $('exSeb').checked
     };
     api('tSaveExam', { exam: exam }).then(function (id) {
       $('examModal').classList.add('hidden');
@@ -216,7 +221,7 @@
       if (q.type === 'fill') body = q.correct.map(function (alts, j) { return '<div><span style="' + okStyle + '">חלון ' + (j + 1) + ':</span> ' + alts.map(esc).join(' / ') + '</div>'; }).join('');
       if (q.type === 'match') body = q.pairs.map(function (p) { return '<div>' + esc(p[0]) + ' <span style="color:var(--gold-dark)">←</span> ' + esc(p[1]) + '</div>'; }).join('');
       return '<div class="list-item"><div class="info">' +
-        '<span class="pill ' + q.type + '">' + TYPE_NAMES[q.type] + '</span><span class="muted">' + q.points + ' נק\'</span>' +
+        '<span class="pill ' + q.type + '">' + TYPE_NAMES[q.type] + '</span>' + (q.part ? '<span class="pill grade">' + (q.part === 1 ? 'חלק ראשון' : 'חלק שני') + '</span>' : '') + '<span class="muted">' + q.points + ' נק\'</span>' +
         '<p style="font-weight:600;margin:6px 0;white-space:pre-wrap">' + (i + 1) + '. ' + esc(q.text) + '</p>' +
         (q.image ? '<img class="list-thumb" src="' + esc(q.image) + '" alt="">' : '') +
         '<div class="muted">' + body + '</div></div>' +
@@ -242,6 +247,11 @@
     $('qModalTitle').textContent = q ? 'עריכת שאלה' : 'שאלה חדשה';
     $('qText').value = q ? q.text : '';
     $('qPoints').value = q ? q.points : 10;
+    var qex = examById($('qExam').value);
+    var bag = !!(qex && qex.structure === 'bagrut');
+    $('qPartWrap').classList.toggle('hidden', !bag);
+    $('qPart').value = q && q.part ? String(q.part) : '1';
+    if (bag && !q) $('qPoints').value = 3;
     $('imgUrl').value = q && q.image && !/^data:/.test(q.image) ? q.image : '';
     $('imgFile').value = '';
     setImage(q ? q.image : '', false);
@@ -399,7 +409,8 @@
     e.preventDefault();
     var type = editingQ.type;
     var question = { qid: editingQ.qid, examId: $('qExam').value, type: type, text: $('qText').value.trim(),
-      points: Number($('qPoints').value) || 0, image: editingQ.image || '' };
+      points: Number($('qPoints').value) || 0, image: editingQ.image || '',
+      part: $('qPartWrap').classList.contains('hidden') ? (editingQ.orig ? editingQ.orig.part || '' : '') : Number($('qPart').value) };
     var err = function (m) { showErr($('qError'), m); };
     if (!question.text) return err(type === 'tf' ? 'כתבו את המשפט' : 'כתבו את נוסח השאלה');
     if (type === 'mc') {
@@ -470,7 +481,8 @@
   function runImport(pack) {
     var x = pack.exam, n = pack.questions.length, btn = $('importExamBtn');
     var exam = { id: '', title: String(x.title).trim(), grade: x.grade, timeLimit: Number(x.timeLimit) || 0,
-      drawCount: Number(x.drawCount) || 0, classes: String(x.classes || ''), open: false, allowRetake: !!x.allowRetake };
+      drawCount: Number(x.drawCount) || 0, classes: String(x.classes || ''), open: false, allowRetake: !!x.allowRetake,
+      structure: x.structure === 'bagrut' ? 'bagrut' : '', sebOnly: !!x.sebOnly };
     btn.disabled = true; toast('יוצר את המבחן…');
     var examId = null, done = 0;
     api('tSaveExam', { exam: exam }).then(function (id) {

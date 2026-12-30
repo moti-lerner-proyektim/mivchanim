@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>sebConfigPurpose</key>
+	<integer>0</integer>
+	<key>startURL</key>
+	<string>https://moti-lerner-proyektim.github.io/mivchanim/exam.html</string>
+	<key>quitURL</key>
+	<string>https://moti-lerner-proyektim.github.io/mivchanim/seb-quit.html</string>
+	<key>quitURLConfirm</key>
+	<false/>
+	<key>allowQuit</key>
+	<true/>
+	<key>hashedQuitPassword</key>
+	<string></string>
+	<key>hashedAdminPassword</key>
+	<string></string>
+	<key>browserViewMode</key>
+	<integer>1</integer>
+	<key>showTaskBar</key>
+	<true/>
+	<key>showTime</key>
+	<true/>
+	<key>showReloadButton</key>
+	<true/>
+	<key>browserWindowAllowReload</key>
+	<true/>
+	<key>enableRightMouse</key>
+	<false/>
+	<key>allowSpellCheck</key>
+	<false/>
+	<key>allowDownUploads</key>
+	<false/>
+	<key>enablePrintScreen</key>
+	<false/>
+	<key>allowedDisplaysMaxNumber</key>
+	<integer>1</integer>
+	<key>allowVirtualMachine</key>
+	<false/>
+	<key>newBrowserWindowByLinkPolicy</key>
+	<integer>1</integer>
+	<key>newBrowserWindowByScriptPolicy</key>
+	<integer>1</integer>
+	<key>URLFilterEnable</key>
+	<true/>
+	<key>URLFilterEnableContentFilter</key>
+	<false/>
+	<key>URLFilterRules</key>
+	<array>
+		<dict>
+			<key>active</key>
+			<true/>
+			<key>regex</key>
+			<false/>
+			<key>expression</key>
+			<string>moti-lerner-proyektim.github.io/mivchanim/*</string>
+			<key>action</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

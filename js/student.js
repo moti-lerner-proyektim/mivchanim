@@ -24,6 +24,27 @@
   function saveSession() { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(state)); } catch (e) {} }
   function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} }
   function loadSession() { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) { return null; } }
+  /* ---------- Safe Exam Browser ---------- */
+  // SEB מוסיף "SEB" לזיהוי הדפדפן, ובגרסאות החדשות גם אובייקט SafeExamBrowser
+  var IN_SEB = /\bSEB\b/i.test(navigator.userAgent) || typeof window.SafeExamBrowser !== 'undefined';
+  var SEB_QUIT_URL = 'seb-quit.html';   // אותה כתובת מוגדרת בקובץ mivchanim.seb כ-Quit URL
+  var SEB_BLOCK_MSG = 'המבחן הזה נפתח רק דרך Safe Exam Browser במחשבי המעבדה. פנו למורה.';
+  function sebBlocked(ex) { return !!(ex && ex.sebOnly) && !IN_SEB && !ExamAPI.isDemo(); }
+
+  /* ---------- מבנה בגרות ---------- */
+  var BAGRUT_INFO = {
+    1: { title: 'חלק ראשון', text: function (n) { return n + ' שאלות, 3 נקודות לשאלה. אפשר לענות על כולן; נספרות עד 60 נקודות (20 תשובות נכונות).'; } },
+    2: { title: 'חלק שני · שאלה 25 · תשתיות תקשורת', text: function (n) { return n + ' סעיפים, 5 נקודות לסעיף. אפשר לענות על כולם; נספרות עד 40 נקודות (8 סעיפים נכונים).'; } }
+  };
+  function isBagrut() { return state && state.structure === 'bagrut'; }
+  function qLabel(q, i) {
+    if (!isBagrut() || !q.part) return 'שאלה ' + (i + 1);
+    var before = state.questions.slice(0, i).filter(function (x) { return x.part === q.part; }).length;
+    if (q.part === 1) return 'שאלה ' + (before + 1);
+    var p1 = state.questions.filter(function (x) { return x.part === 1; }).length;
+    return 'שאלה ' + (p1 + 1) + ', סעיף ' + (before + 1);
+  }
+
   function qById(qid) { return state.questions.filter(function (q) { return q.qid === qid; })[0]; }
 
   /* ---------- כניסה ---------- */
@@ -81,10 +102,10 @@
       $('loginView').innerHTML = '<h1>תצוגת תלמיד</h1><p class="muted">לא נמצא מבחן לתצוגה. חזרו לממשק המורה ולחצו "תצוגת תלמיד" ליד המבחן.</p>';
       return;
     }
-    var built = buildStudentExam(pack.pool, Number(pack.exam.drawCount) || 0, Math.random);
+    var built = buildStudentExam(pack.pool, Number(pack.exam.drawCount) || 0, Math.random, pack.exam.structure || '');
     var used = pack.pool.filter(function (q) { return built.qids.indexOf(q.qid) !== -1; });
     state = { token: 'preview', title: pack.exam.title, timeLimit: Number(pack.exam.timeLimit) || 0, questions: built.questions,
-      answers: {}, start: Date.now(), name: 'תצוגת מורה', cls: 'ללא שמירה', pool: used };
+      answers: {}, start: Date.now(), name: 'תצוגת מורה', cls: 'ללא שמירה', pool: used, structure: pack.exam.structure || '' };
     saveSession();
     renderExam();
   }
@@ -97,19 +118,20 @@
   }
 
   function showPreviewResult(auto) {
-    var g = gradeExam(state.pool, state.answers);
+    var g = gradeExam(state.pool, state.answers, state.structure || '');
     var byId = {}; state.pool.forEach(function (q) { byId[q.qid] = q; });
     var rows = state.questions.map(function (sq, i) {
       var q = byId[sq.qid], part = g.detail[sq.qid].part, got = Math.round(q.points * part * 100) / 100;
       var cls = part === 1 ? 'ok' : part > 0 ? 'part' : 'bad';
-      return '<li class="pv-row ' + cls + '"><div class="pv-top"><b>שאלה ' + (i + 1) + '</b><span>' + got + ' / ' + q.points + ' נק\'</span></div>' +
+      return '<li class="pv-row ' + cls + '"><div class="pv-top"><b>' + qLabel(sq, i) + '</b><span>' + got + ' / ' + q.points + ' נק\'</span></div>' +
         '<div class="pv-q">' + esc(q.text) + '</div>' +
         (part === 1 ? '' : '<div class="pv-a">תשובה נכונה: ' + esc(previewAnswerText(q)) + '</div>') + '</li>';
     }).join('');
     $('resultName').textContent = 'תצוגת מורה · לא נשמר' + (auto ? ' · הזמן הסתיים' : '');
     $('scoreNum').textContent = g.score;
     $('scoreRing').style.setProperty('--p', g.score);
-    $('resultMsg').innerHTML = esc(g.earned + ' מתוך ' + g.total + ' נקודות') +
+    var partsLine = state.structure === 'bagrut' && g.parts ? ' · חלק ראשון ' + (g.parts[1] ? g.parts[1].earned : 0) + '/60 · חלק שני ' + (g.parts[2] ? g.parts[2].earned : 0) + '/40' : '';
+    $('resultMsg').innerHTML = esc(g.earned + ' מתוך ' + g.total + ' נקודות' + partsLine) +
       '<div class="pv-actions"><button type="button" class="btn gold" id="pvAgain">תצוגה חדשה (ערבוב מחדש)</button>' +
       '<button type="button" class="btn ghost" id="pvClose">סגירה</button></div>' +
       '<ol class="pv-list">' + rows + '</ol>';
@@ -121,6 +143,9 @@
 
   function onExamChange() {
     var ex = currentExam();
+    hideError($('loginError'));
+    $('startBtn').disabled = false;
+    if (sebBlocked(ex)) { showError($('loginError'), SEB_BLOCK_MSG); $('startBtn').disabled = true; }
     var wrap = $('clsWrap');
     var prev = $('cls') ? $('cls').value : '';
     if (ex && ex.classes && ex.classes.length) {
@@ -141,11 +166,12 @@
     if (data.name.length < 2) return showError(err, 'יש להזין שם מלא');
     if (!data.cls) return showError(err, 'יש לבחור כיתה');
     if (!isValidIsraeliId(data.sid)) return showError(err, 'מספר תעודת הזהות אינו תקין. בדקו את כל 9 הספרות.');
+    if (sebBlocked(currentExam())) return showError(err, SEB_BLOCK_MSG);
 
     var btn = $('startBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> טוען מבחן…';
     ExamAPI.call('startExam', data).then(function (res) {
       state = { token: res.token, title: res.title, timeLimit: res.timeLimit, questions: res.questions,
-        answers: {}, start: Date.now(), name: data.name, cls: data.cls };
+        answers: {}, start: Date.now(), name: data.name, cls: data.cls, structure: res.structure || '', sebOnly: !!res.sebOnly };
       saveSession();
       renderExam();
     }).catch(function (e) { showError(err, e.message); })
@@ -158,7 +184,7 @@
   function renderQuestion(q, i) {
     var a = state.answers[q.qid];
     var html = '<article class="card q" data-qid="' + esc(q.qid) + '" data-type="' + q.type + '">' +
-      '<div class="q-head"><span class="q-num">שאלה ' + (i + 1) + ' <span class="q-hint">· ' + TYPE_HINT[q.type] + '</span></span><span class="q-pts">' + q.points + ' נק\'</span></div>';
+      '<div class="q-head"><span class="q-num">' + qLabel(q, i) + ' <span class="q-hint">· ' + TYPE_HINT[q.type] + '</span></span><span class="q-pts">' + q.points + ' נק\'</span></div>';
 
     if (q.type === 'fill') {
       var n = 0;
@@ -210,9 +236,18 @@
 
   function renderExam() {
     $('examTitle').textContent = state.title;
-    $('examInfo').textContent = state.questions.length + ' שאלות' + (state.timeLimit ? ' · ' + state.timeLimit + ' דקות' : '') + ' · ענו על כל השאלות ולחצו "הגשת המבחן"';
+    $('examInfo').textContent = isBagrut()
+      ? 'במבנה בחינת הבגרות (שאלון 791381)' + (state.timeLimit ? ' · ' + state.timeLimit + ' דקות' : '') + ' · בסיום לחצו "הגשת המבחן"'
+      : state.questions.length + ' שאלות' + (state.timeLimit ? ' · ' + state.timeLimit + ' דקות' : '') + ' · ענו על כל השאלות ולחצו "הגשת המבחן"';
     $('examMeta').innerHTML = '<span>' + esc(state.name) + ' · ' + esc(state.cls) + '</span>' + (state.timeLimit ? '<span class="timer" id="timer"></span>' : '');
-    $('questions').innerHTML = state.questions.map(renderQuestion).join('');
+    $('questions').innerHTML = state.questions.map(function (q, i) {
+      var head = '';
+      if (isBagrut() && q.part && (i === 0 || state.questions[i - 1].part !== q.part) && BAGRUT_INFO[q.part]) {
+        var n = state.questions.filter(function (x) { return x.part === q.part; }).length;
+        head = '<div class="part-head"><h2>' + esc(BAGRUT_INFO[q.part].title) + '</h2><p class="muted">' + esc(BAGRUT_INFO[q.part].text(n)) + '</p></div>';
+      }
+      return head + renderQuestion(q, i);
+    }).join('');
 
     $('questions').onchange = function (e) {
       var t = e.target;
@@ -352,6 +387,13 @@
       if (!ok) missing++;
       el.classList.toggle('unanswered', !ok);
     });
+    if (isBagrut()) {
+      var cnt = function (p) { return state.questions.filter(function (q) { return q.part === p && isAnswered(q); }).length; };
+      var tot = function (p) { return state.questions.filter(function (q) { return q.part === p; }).length; };
+      $('confirmText').textContent = 'עניתם על ' + cnt(1) + ' מתוך ' + tot(1) + ' שאלות בחלק הראשון, ועל ' + cnt(2) + ' מתוך ' + tot(2) + ' סעיפים בחלק השני. אחרי ההגשה אי אפשר לשנות תשובות.';
+      $('confirmModal').classList.remove('hidden');
+      return;
+    }
     $('confirmText').textContent = missing ? 'יש ' + missing + ' שאלות שלא עניתם עליהן במלואן (מסומנות באדום). אחרי ההגשה אי אפשר לשנות.' : 'אחרי ההגשה אי אפשר לשנות תשובות.';
     $('confirmModal').classList.remove('hidden');
   }
@@ -376,6 +418,10 @@
       $('scoreNum').textContent = res.score;
       $('scoreRing').style.setProperty('--p', res.score);
       $('resultMsg').textContent = res.score >= 90 ? 'כל הכבוד!' : res.score >= 55 ? 'עברתם את המבחן.' : 'כדאי לחזור על החומר.';
+      if (IN_SEB) {
+        // ב-SEB: מעבר לכתובת היציאה סוגר את התוכנה (Quit URL בקובץ ההגדרות)
+        $('resultMsg').insertAdjacentHTML('afterend', '<a class="btn gold block seb-quit" href="' + SEB_QUIT_URL + '">סיום ויציאה מהמבחן</a>');
+      }
       show('resultView');
     }).catch(function (e) {
       showError($('submitError'), e.message + ' אפשר לנסות שוב.');

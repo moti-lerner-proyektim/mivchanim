@@ -14,11 +14,16 @@
  *   fill  – השלמה (___ במקום החסר, עד 5 חלונות בשורה, כמה תשובות נכונות לכל חלון)
  *   tf    – נכון / לא נכון
  *   match – העברת חיצים (2–8 זוגות; התלמיד מחבר בקו פריט מימין לפריט משמאל)
+ *
+ * מבנה מבחן (structure):
+ *   ''      – רגיל: כל השאלות מעורבבות, הציון לפי סכום הנקודות
+ *   bagrut  – במבנה שאלון 791381: חלק ראשון (part=1, עד 60 נק') ואחריו חלק שני (part=2, עד 40 נק')
+ * sebOnly – המבחן נפתח רק בתוך Safe Exam Browser (בדיקה בדפדפן של התלמיד)
  */
 
 var SHEETS = {
-  exams: { name: 'Exams', headers: ['id', 'title', 'open', 'timeLimit', 'allowRetake', 'drawCount', 'classes', 'grade'] },
-  questions: { name: 'Questions', headers: ['qid', 'examId', 'type', 'text', 'options', 'correct', 'points', 'image'] },
+  exams: { name: 'Exams', headers: ['id', 'title', 'open', 'timeLimit', 'allowRetake', 'drawCount', 'classes', 'grade', 'structure', 'sebOnly'] },
+  questions: { name: 'Questions', headers: ['qid', 'examId', 'type', 'text', 'options', 'correct', 'points', 'image', 'part'] },
   results: { name: 'Results', headers: ['timestamp', 'examId', 'examTitle', 'name', 'class', 'studentId', 'score', 'earned', 'total', 'minutes', 'late', 'answers'] }
 };
 var DEFAULT_PASSWORD = '1234';
@@ -80,7 +85,8 @@ var ACTIONS = {
     return readRows_('exams').filter(function (x) {
       return toBool_(x.open) && (!grade || String(x.grade || '') === grade);
     }).map(function (x) {
-      return { id: String(x.id), title: x.title, timeLimit: Number(x.timeLimit) || 0, classes: splitList_(x.classes), grade: String(x.grade || '') };
+      return { id: String(x.id), title: x.title, timeLimit: Number(x.timeLimit) || 0, classes: splitList_(x.classes), grade: String(x.grade || ''),
+        structure: String(x.structure || ''), sebOnly: toBool_(x.sebOnly) };
     });
   },
 
@@ -104,15 +110,17 @@ var ACTIONS = {
 
     var pool = examQuestions_(exam.id);
     if (!pool.length) throw new Error('אין עדיין שאלות במבחן');
-    var built = buildStudentExam(pool, Number(exam.drawCount) || 0, Math.random);
+    var structure = String(exam.structure || '');
+    var built = buildStudentExam(pool, Number(exam.drawCount) || 0, Math.random, structure);
 
     var token = Utilities.getUuid();
     CacheService.getScriptCache().put(token, JSON.stringify({
       examId: String(exam.id), title: exam.title, name: name, cls: cls, sid: sid,
-      start: Date.now(), timeLimit: Number(exam.timeLimit) || 0, qids: built.qids
+      start: Date.now(), timeLimit: Number(exam.timeLimit) || 0, qids: built.qids, structure: structure
     }), SESSION_SECONDS);
 
-    return { token: token, title: exam.title, timeLimit: Number(exam.timeLimit) || 0, questions: built.questions };
+    return { token: token, title: exam.title, timeLimit: Number(exam.timeLimit) || 0, questions: built.questions,
+      structure: structure, sebOnly: toBool_(exam.sebOnly) };
   },
 
   submitExam: function (req) {
@@ -121,7 +129,7 @@ var ACTIONS = {
     if (!raw) throw new Error('פג תוקף המבחן. פנו למורה.');
     var s = JSON.parse(raw);
     var pool = readRows_('questions').filter(function (q) { return s.qids.indexOf(String(q.qid)) !== -1; }).map(parseQuestion);
-    var g = gradeExam(pool, req.answers || {});
+    var g = gradeExam(pool, req.answers || {}, s.structure || '');
     var minutes = Math.round((Date.now() - s.start) / 600) / 100;
     var late = s.timeLimit > 0 && minutes > s.timeLimit + 2;
 
@@ -144,7 +152,8 @@ var ACTIONS = {
   tGetAll: function () {
     var exams = readRows_('exams').map(function (x) {
       return { id: String(x.id), title: x.title, open: toBool_(x.open), timeLimit: Number(x.timeLimit) || 0,
-        allowRetake: toBool_(x.allowRetake), drawCount: Number(x.drawCount) || 0, classes: String(x.classes || ''), grade: String(x.grade || '') };
+        allowRetake: toBool_(x.allowRetake), drawCount: Number(x.drawCount) || 0, classes: String(x.classes || ''), grade: String(x.grade || ''),
+        structure: String(x.structure || ''), sebOnly: toBool_(x.sebOnly) };
     });
     return { grades: GRADES, exams: exams, questions: readRows_('questions').map(parseQuestion), maxQuestions: MAX_QUESTIONS };
   },
@@ -155,8 +164,11 @@ var ACTIONS = {
     var draw = Number(x.drawCount) || 0;
     if (draw < 0 || draw > MAX_QUESTIONS) throw new Error('מספר השאלות לתלמיד: בין 0 ל-' + MAX_QUESTIONS);
     var row = { id: x.id || newId_(), title: String(x.title).trim(), open: !!x.open, timeLimit: Number(x.timeLimit) || 0,
-      allowRetake: !!x.allowRetake, drawCount: draw, classes: String(x.classes || ''), grade: String(x.grade || '') };
+      allowRetake: !!x.allowRetake, drawCount: draw, classes: String(x.classes || ''), grade: String(x.grade || ''),
+      structure: String(x.structure || ''), sebOnly: !!x.sebOnly };
     if (GRADES.indexOf(row.grade) === -1) throw new Error('יש לבחור שכבה');
+    if (STRUCTURES.indexOf(row.structure) === -1) throw new Error('מבנה מבחן לא מוכר');
+    if (row.structure === 'bagrut') row.drawCount = 0;
     upsert_('exams', 'id', row);
     return row.id;
   },
@@ -224,6 +236,8 @@ var ACTIONS = {
 var MAX_QUESTIONS = 40;
 var MAX_BLANKS_PER_LINE = 5;
 var BLANK_RE = /_{3,}/g;
+var STRUCTURES = ['', 'bagrut'];
+var BAGRUT_CAPS = { 1: 60, 2: 40 };   // מבנה 791381: חלק ראשון עד 60 נק', חלק שני עד 40 נק'
 
 /** בדיקת ספרת ביקורת של תעודת זהות ישראלית */
 function isValidIsraeliId(id) {
@@ -264,7 +278,7 @@ function countBlanksPerLine(text) {
 function parseQuestion(row) {
   var type = ['mc', 'fill', 'tf', 'match'].indexOf(row.type) !== -1 ? row.type : 'mc';
   var q = { qid: String(row.qid), examId: String(row.examId), type: type, text: String(row.text || ''),
-    image: String(row.image || ''), points: Number(row.points) || 1 };
+    image: String(row.image || ''), points: Number(row.points) || 1, part: Number(row.part) || 0 };
   if (type === 'mc') {
     q.options = parseJson(row.options, []);
     q.correct = Number(row.correct);
@@ -288,7 +302,8 @@ function validateQuestion(q) {
   if (!text) throw new Error('חסר נוסח לשאלה');
   var points = Number(q.points);
   if (!(points > 0)) throw new Error('הניקוד צריך להיות גדול מ-0');
-  var row = { type: type, text: text, points: points, options: '', correct: '' };
+  var part = Number(q.part) || 0;
+  var row = { type: type, text: text, points: points, options: '', correct: '', part: part === 1 || part === 2 ? part : '' };
 
   if (type === 'mc') {
     var opts = (q.options || []).map(function (o) { return String(o).trim(); }).filter(String);
@@ -324,13 +339,20 @@ function validateQuestion(q) {
  * בונה מבחן לתלמיד (pool = שאלות אחרי parseQuestion): מערבב את סדר השאלות ואת סדר התשובות.
  * לא נשלח שום מידע על התשובה הנכונה. כל פריט נושא את מספרו המקורי (id) לצורך הבדיקה.
  */
-function buildStudentExam(pool, drawCount, rnd) {
-  var qs = shuffle(pool, rnd);
-  if (drawCount > 0 && drawCount < qs.length) qs = qs.slice(0, drawCount);
+function buildStudentExam(pool, drawCount, rnd, structure) {
+  var qs;
+  if (structure === 'bagrut') {
+    // במבנה בגרות: קודם כל שאלות החלק הראשון ואחריהן החלק השני, וערבוב בתוך כל חלק
+    var byPart = function (n) { return pool.filter(function (q) { return (Number(q.part) || 0) === n; }); };
+    qs = shuffle(byPart(1), rnd).concat(shuffle(byPart(2), rnd), shuffle(byPart(0), rnd));
+  } else {
+    qs = shuffle(pool, rnd);
+    if (drawCount > 0 && drawCount < qs.length) qs = qs.slice(0, drawCount);
+  }
   return {
     qids: qs.map(function (q) { return q.qid; }),
     questions: qs.map(function (q) {
-      var out = { qid: q.qid, type: q.type, text: q.text, image: q.image || '', points: q.points };
+      var out = { qid: q.qid, type: q.type, text: q.text, image: q.image || '', points: q.points, part: Number(q.part) || 0 };
       if (q.type === 'mc') out.options = shuffle(q.options.map(function (t, i) { return { id: i, text: t }; }), rnd);
       if (q.type === 'fill') out.blanks = q.correct.length;
       if (q.type === 'match') {
@@ -389,18 +411,30 @@ function scoreQuestion(q, a) {
   return 0;
 }
 
-/** בודק מבחן שלם. pool = שאלות אחרי parseQuestion. ניקוד חלקי בהשלמה ובהעברת חיצים */
-function gradeExam(pool, answers) {
-  var earned = 0, total = 0, detail = {};
+/**
+ * בודק מבחן שלם. pool = שאלות אחרי parseQuestion. ניקוד חלקי בהשלמה ובהעברת חיצים.
+ * במבנה בגרות כל חלק מוגבל לתקרה שלו (60 ו-40), כך שנספרות התשובות הטובות ביותר עד התקרה.
+ */
+function gradeExam(pool, answers, structure) {
+  var earned = 0, total = 0, detail = {}, parts = {};
   pool.forEach(function (q) {
     var a = answers[q.qid];
     var frac = scoreQuestion(q, a);
-    total += q.points;
-    earned += q.points * frac;
+    var pk = structure === 'bagrut' ? (Number(q.part) || 0) : 0;
+    if (!parts[pk]) parts[pk] = { earned: 0, total: 0 };
+    parts[pk].total += q.points;
+    parts[pk].earned += q.points * frac;
     detail[q.qid] = { a: a === undefined ? null : a, part: Math.round(frac * 100) / 100 };
   });
+  Object.keys(parts).forEach(function (k) {
+    var cap = structure === 'bagrut' ? BAGRUT_CAPS[k] : undefined;
+    var p = parts[k];
+    if (cap !== undefined) { p.earned = Math.min(p.earned, cap); p.total = Math.min(p.total, cap); }
+    p.earned = Math.round(p.earned * 100) / 100;
+    earned += p.earned; total += p.total;
+  });
   earned = Math.round(earned * 100) / 100;
-  return { earned: earned, total: total, score: total ? Math.round(earned / total * 100) : 0, detail: detail };
+  return { earned: earned, total: total, score: total ? Math.round(earned / total * 100) : 0, detail: detail, parts: parts };
 }
 /* CORE-END */
 

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מחולל מבחן במבנה בגרות – מחוללי בחינות</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">מחולל <span>מבחן בגרות</span></div>
+  <div class="meta"><a href="teacher.html" style="color:#E4DCC8">ממשק מורה</a></div>
+</header>
+
+<main class="wrap wide">
+  <section class="card">
+    <h1 style="margin-top:0">מבחן חדש במבנה שאלון 791381</h1>
+    <p class="muted">השאלות נלקחות מתוכן האתר של תקשוב יישומי יא׳: מאגר השאלות לפי 27 יחידות הלימוד, ומדריכי השכבה הפיזית לשאלה 25.
+      כל לחיצה על "יצירת מבחן" מגרילה מבחן אחר.</p>
+    <div class="callout"><b>מבנה המבחן:</b> חלק ראשון: 24 שאלות רב ברירה, 3 נקודות לשאלה (עד 60). חלק שני: שאלה 25, תשתיות תקשורת, 12 סעיפים, 5 נקודות לסעיף (עד 40).
+      בכל חלק נספרות התשובות הנכונות עד התקרה, כמו "ענו על 20 מתוך 24" ו"8 מתוך 12".</div>
+
+    <div class="row">
+      <div><label for="gTitle">שם המבחן</label><input type="text" id="gTitle"></div>
+      <div style="flex:0 1 170px"><label for="gGrade">שכבה</label>
+        <select id="gGrade"><option value="יא">כיתה יא׳</option><option value="בגרות">בגרות</option><option value="י">כיתה י׳</option></select></div>
+      <div style="flex:0 1 140px"><label for="gTime">זמן (דקות)</label><input type="number" id="gTime" min="0" value="180"></div>
+    </div>
+    <label for="gClasses">כיתות</label>
+    <input type="text" id="gClasses" placeholder="יא1, יא2">
+    <label class="check"><input type="checkbox" id="gSeb" checked> נפתח רק דרך Safe Exam Browser (מחשבי המעבדה)</label>
+
+    <h2>יחידות לחלק הראשון</h2>
+    <p class="muted" style="margin-top:-6px">כשכל היחידות מסומנות, יש שאלה אחת מכל יחידה. כשמסמנים פחות, השאלות מתחלקות בין היחידות שנבחרו (לפחות 6).</p>
+    <div class="no-print" style="display:flex;gap:8px;margin-bottom:8px">
+      <button class="btn ghost small" type="button" id="allUnits">בחירת הכול</button>
+      <button class="btn ghost small" type="button" id="noUnits">ניקוי</button>
+    </div>
+    <div class="unit-grid" id="unitList"><span class="muted">טוען את המאגר…</span></div>
+    <div id="genError" class="error hidden" role="alert"></div>
+    <button class="btn gold block" type="button" id="genBtn" disabled>יצירת מבחן</button>
+  </section>
+
+  <section class="card hidden" id="resultCard">
+    <div class="row" style="align-items:center">
+      <h2 style="margin:0" id="resTitle"></h2>
+      <div style="flex:0 0 auto;display:flex;gap:8px" class="no-print">
+        <button class="btn gold" type="button" id="dlBtn">הורדת קובץ לייבוא</button>
+        <button class="btn ghost" type="button" id="againBtn">הגרלה מחדש</button>
+      </div>
+    </div>
+    <p class="muted">אחרי ההורדה: ממשק מורה ← מבחנים ← "ייבוא מקובץ". המבחן נוצר סגור, ואפשר לבדוק אותו ב"תצוגת תלמיד" ולערוך שאלות לפני הפתיחה.
+      בתצוגה כאן התשובה הנכונה מסומנת ✓; אצל התלמיד סדר השאלות והתשובות מתערבב.</p>
+    <div id="resList"></div>
+  </section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/generator.js"></script>
+</body>
+</html>

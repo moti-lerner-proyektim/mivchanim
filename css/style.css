@@ -244,3 +244,22 @@ table.data td.num, table.data th.num { text-align: center; font-variant-numeric:
 .pv-top { display: flex; justify-content: space-between; gap: 12px; }
 .pv-q { margin-top: 4px; }
 .pv-a { margin-top: 6px; color: #0B5F57; font-size: .95em; }
+
+/* מבנה בגרות, מחולל ו-SEB */
+.part-head { margin: 26px 0 10px; padding: 14px 18px; border-radius: 12px; background: #F3ECDD; border-inline-start: 5px solid var(--gold); }
+.part-head h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.part-head p { margin: 0; }
+.seb-quit { display: block; text-align: center; text-decoration: none; }
+.unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; }
+.unit-grid .check { margin: 6px 0; font-size: .95rem; }
+.gen-q { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.gen-q:last-child { border-bottom: 0; }
+.gen-q .src { font-size: .8rem; color: var(--muted); }
+.gen-q .ok { color: var(--ok); font-weight: 700; }
+.guide ol li, .guide ul li { margin: 6px 0; line-height: 1.6; }
+.guide code, .guide kbd { background: #EFE9DA; padding: 1px 6px; border-radius: 5px; font-size: .92em; direction: ltr; unicode-bidi: embed; }
+.guide table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.guide th, .guide td { border: 1px solid var(--line); padding: 8px 10px; text-align: right; vertical-align: top; }
+.guide th { background: #F3ECDD; }
+.callout { background: #FCF1DC; border: 1px solid #EBCF97; border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+@media print { .topbar, .no-print { display: none !important; } .card { box-shadow: none; border: 1px solid #ccc; } }

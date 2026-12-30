@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מדריך מעבדה: בחינה נעולה עם Safe Exam Browser</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">מדריך <span>מעבדה</span></div>
+  <div class="meta"><a href="teacher.html" style="color:#E4DCC8">ממשק מורה</a></div>
+</header>
+
+<main class="wrap guide">
+  <section class="card">
+    <h1 style="margin-top:0">בחינה נעולה במחשבי המעבדה</h1>
+    <p>התלמיד לוחץ פעמיים על קובץ אחד, <b>mivchanim.seb</b>. המחשב נפתח במסך מלא על דף המבחן בלבד: בלי שולחן עבודה, בלי מעבר בין חלונות ובלי אתרים אחרים.
+      אחרי ההגשה התלמיד לוחץ "סיום ויציאה מהמבחן" והמחשב חוזר לרגיל. התשובות נשמרות בגיליון Google כמו בכל מבחן באתר.</p>
+    <div class="callout">מתחילים במחשב אחד. רק כשכל הבדיקות בסעיף 3 עוברות, מתקינים בשאר המחשבים.</div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">1. עדכון השרת (פעם אחת, כ-5 דקות)</h2>
+    <p>מבנה הבגרות והסימון "SEB בלבד" דורשים את קוד השרת החדש.</p>
+    <ol>
+      <li>פותחים את גיליון "מחוללי בחינות" ← <b>הרחבות ← Apps Script</b>.</li>
+      <li>מחליפים את כל התוכן בקובץ <code>apps-script/Code.gs</code> החדש ושומרים.</li>
+      <li>בוחרים את הפונקציה <b>setup</b> ולוחצים <b>הפעלה</b>. זה בטוח ולא מוחק נתונים; נוספות רק עמודות חדשות.</li>
+      <li><b>פריסה ← ניהול פריסות ← עריכה (עיפרון) ← גרסה: גרסה חדשה ← פריסה</b>. הכתובת נשארת אותה כתובת.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">2. ניסיון במחשב אחד</h2>
+    <h3>א. התקנת Safe Exam Browser</h3>
+    <ol>
+      <li>במחשב המעבדה, מורידים את גרסת Windows מקישור ההורדה שבמייל.</li>
+      <li>מריצים את קובץ ההתקנה עם הרשאות מנהל ומאשרים עד הסוף. מותקנות שתי תוכנות: <b>Safe Exam Browser</b> ו-<b>SEB Configuration Tool</b>.</li>
+    </ol>
+
+    <h3>ב. הכנת קובץ ההגדרות</h3>
+    <ol>
+      <li>מורידים את <a href="seb/mivchanim.seb" download>mivchanim.seb</a> (הקישור נמצא גם בממשק המורה).</li>
+      <li>פותחים את <b>SEB Configuration Tool</b> ← <b>Open Settings…</b> ובוחרים את הקובץ.</li>
+      <li>בלשונית <b>General</b> בודקים ש-Start URL הוא <code>https://moti-lerner-proyektim.github.io/mivchanim/exam.html</code>.</li>
+      <li>באותה לשונית ממלאים <b>Quit/Unlock Password</b>: סיסמה שרק אתם יודעים. בלעדיה תלמיד יכול לצאת באמצע המבחן.</li>
+      <li>בלשונית <b>Exam</b> בודקים ש-Quit URL הוא <code>…/mivchanim/seb-quit.html</code>. זה מה שסוגר את SEB אחרי ההגשה.</li>
+      <li>בלשונית <b>Network ← Filter</b> מסומן Use URL filter, יש כלל אחד שמתיר את <code>moti-lerner-proyektim.github.io/mivchanim/*</code>, ו-<b>Filter also embedded content לא מסומן</b> (אחרת התשובות לא יגיעו לגיליון).</li>
+      <li>בלשונית <b>Config File</b> בוחרים <b>Starting an exam</b>, ושדה הסיסמה של הקובץ נשאר ריק.</li>
+      <li><b>Save Settings As…</b> ושומרים בשם mivchanim.seb, למשל על שולחן העבודה.</li>
+    </ol>
+    <p class="muted">אם הכלי לא פותח את הקובץ: יוצרים קובץ חדש בכלי וממלאים את ארבעת הדברים שלמעלה ידנית (Start URL, סיסמת יציאה, Quit URL, מסנן כתובות).</p>
+
+    <h3>ג. מבחן ניסיון</h3>
+    <ol>
+      <li>בדפדפן רגיל, ב<a href="generator.html">מחולל מבחן הבגרות</a> לוחצים "יצירת מבחן" ו"הורדת קובץ לייבוא".</li>
+      <li>ב<a href="teacher.html">ממשק המורה</a> ← מבחנים ← "ייבוא מקובץ". בעריכת המבחן מסומן "נפתח רק דרך Safe Exam Browser". לוחצים "פתיחה".</li>
+      <li>במחשב המעבדה לוחצים פעמיים על mivchanim.seb, נכנסים כתלמיד ועונים על כמה שאלות.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">3. מה בודקים בניסיון</h2>
+    <table>
+      <tr><th>בודקים</th><th>מה אמור לקרות</th></tr>
+      <tr><td>לחיצה כפולה על mivchanim.seb</td><td>SEB נפתח במסך מלא על דף הכניסה למבחן</td></tr>
+      <tr><td><kbd>Alt+Tab</kbd>, מקש Windows, <kbd>Ctrl+Esc</kbd></td><td>לא קורה כלום; אין מעבר לתוכנות אחרות</td></tr>
+      <tr><td>קישור או כתובת לאתר אחר</td><td>נחסם</td></tr>
+      <tr><td>יציאה מ-SEB באמצע</td><td>מתבקשת סיסמת היציאה</td></tr>
+      <tr><td>הגשת המבחן</td><td>מופיע ציון וכפתור "סיום ויציאה מהמבחן"</td></tr>
+      <tr><td>לחיצה על "סיום ויציאה"</td><td>SEB נסגר והמחשב חוזר לרגיל</td></tr>
+      <tr><td>ממשק המורה ← תוצאות</td><td>ההגשה מופיעה, וגם בלשונית Results בגיליון</td></tr>
+      <tr><td>פתיחת קישור המבחן בדפדפן רגיל (Chrome)</td><td>מופיעה הודעה שהמבחן נפתח רק דרך Safe Exam Browser</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">4. אחרי שהניסיון הצליח</h2>
+    <ol>
+      <li>מתקינים SEB בשאר מחשבי המעבדה, באותה דרך. בעמוד ההורדות של SEB יש גם חבילת MSI, שאיש המחשוב יכול להפיץ לכל המחשבים בבת אחת.</li>
+      <li>מעתיקים את mivchanim.seb ששמרתם לשולחן העבודה של כל מחשב, או לתיקייה משותפת.</li>
+      <li>אותו קובץ משמש לכל המבחנים: התלמיד רואה בכניסה רק את המבחנים שפתחתם באותו רגע.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">5. כשמשהו לא עובד</h2>
+    <table>
+      <tr><th>מה קרה</th><th>מה עושים</th></tr>
+      <tr><td>"אין חיבור לשרת" בתוך SEB</td><td>ב-Configuration Tool, Network ← Filter: לבטל את Filter also embedded content ולשמור מחדש</td></tr>
+      <tr><td>SEB לא נסגר אחרי "סיום ויציאה"</td><td>לבדוק שה-Quit URL זהה בדיוק לכתובת שבסעיף 2ב. בינתיים: כפתור היציאה של SEB וסיסמת היציאה</td></tr>
+      <tr><td>"המבחן נפתח רק דרך Safe Exam Browser" גם בתוך SEB</td><td>לעדכן את SEB לגרסה האחרונה, או לבטל זמנית את הסימון במבחן ולדווח לי</td></tr>
+      <tr><td>שכחתם את סיסמת היציאה</td><td>הפעלה מחדש של המחשב, ואז קובץ הגדרות חדש עם סיסמה חדשה</td></tr>
+    </table>
+    <p class="muted">הנעילה עצמה היא של SEB. הבדיקה "SEB בלבד" באתר נועדה למנוע כניסה בטעות מדפדפן רגיל, והיא לא מחליפה השגחה בכיתה (למשל על טלפונים).</p>
+  </section>
+</main>
+</body>
+</html>
